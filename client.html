@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>AI Chat WS</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; }
+    #log { white-space: pre-wrap; border: 1px solid #ccc; padding: 12px; min-height: 200px; }
+  </style>
+</head>
+<body>
+  <h1 align="Center">AI Chat — WebSocket stream</h1>
+  <input id="msg" placeholder="Введите сообщение" style="width:70%" />
+  <button id="send">Send</button>
+  <div id="log"></div>
+
+  <script>
+    const ws = new WebSocket("ws://localhost:8000/ws");
+    const log = document.getElementById("log");
+    const input = document.getElementById("msg");
+    const btn = document.getElementById("send");
+
+    ws.onmessage = (e) => {
+      const data = JSON.parse(e.data);
+      if (data.type === "start") {
+        log.textContent += `\n--- streaming started (session ${data.session_id}) ---\n`;
+      } else if (data.type === "delta") {
+        log.textContent += data.text;
+      } else if (data.type === "end") {
+        log.textContent += `\n--- end ---\n`;
+      } else if (data.type === "error") {
+        log.textContent += `\n[error] ${data.msg}\n`;
+      }
+    };
+
+    btn.onclick = () => {
+      const m = input.value.trim();
+      if (!m) return;
+      ws.send(JSON.stringify({ message: m }));
+    };
+  </script>
+</body>
+</html>
